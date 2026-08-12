@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI WasteGuard — Smart Waste Management</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="mark">🌱</div>
+    <div class="name">AI WasteGuard<span>SMART WASTE MGMT</span></div>
+  </div>
+  <div class="nav-item active" data-page="dashboard"><span class="icon">🏠</span>Dashboard</div>
+  <div class="nav-item" data-page="bins"><span class="icon">🗑️</span>Bin Monitoring</div>
+  <div class="nav-item" data-page="predictions"><span class="icon">🤖</span>Predictions</div>
+  <div class="nav-item" data-page="map"><span class="icon">🗺️</span>Collection Map</div>
+  <div class="nav-item" data-page="trucks"><span class="icon">🚛</span>Trucks</div>
+  <div class="nav-item" data-page="alerts"><span class="icon">🔔</span>Alerts</div>
+  <div class="nav-item" data-page="analytics"><span class="icon">📊</span>Analytics</div>
+  <div class="nav-item" data-page="comparison"><span class="icon">⚖️</span>Comparison</div>
+  <div class="nav-item" data-page="roadmap"><span class="icon">🚀</span>Roadmap</div>
+  <div class="nav-item" data-page="settings"><span class="icon">⚙️</span>Settings</div>
+  <div class="sidebar-foot">v0.1 — simulation build<br>sensors: none (mock data)</div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;">
+      <span class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</span>
+      <div>
+        <div class="title" id="pageTitle">Dashboard</div>
+        <div class="subtitle">Ward-wide bin network overview</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="bell">🔔<span class="dot"></span></div>
+      <div class="admin"><div class="av">👤</div><span>Admin</span></div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="label">Total Bins</div><div class="value" id="statTotal">10</div></div>
+      <div class="stat-card normal"><div class="label">🟢 Normal</div><div class="value" id="statNormal">-</div></div>
+      <div class="stat-card warning"><div class="label">🟡 Warning</div><div class="value" id="statWarning">-</div></div>
+      <div class="stat-card critical"><div class="label">🔴 Critical</div><div class="value" id="statCritical">-</div></div>
+    </div>
+
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="panel">
+        <h3>Predicted Overflow Bins <span class="tag">next 6h</span></h3>
+        <div id="dashOverflowList"></div>
+      </div>
+      <div class="panel">
+        <h3>Fleet Status</h3>
+        <div class="list-row"><span>Available trucks</span><b id="statAvailTrucks" class="mono">-</b></div>
+        <div class="list-row"><span>En route / collecting</span><b id="statEnRouteTrucks" class="mono">-</b></div>
+        <h3 style="margin-top:18px;">Ward Health Score <span class="badge-proto">PROTOTYPE</span></h3>
+        <div class="score-wrap">
+          <div class="score-ring">
+            <svg width="110" height="110"><circle cx="55" cy="55" r="46" stroke="#173028" stroke-width="10" fill="none"/><circle id="wardRingFill" cx="55" cy="55" r="46" stroke="#3ECF6E" stroke-width="10" fill="none" stroke-linecap="round"/></svg>
+            <div class="stext"><div class="snum" id="wardScoreNum">-</div><div class="sden">/ 100</div></div>
+          </div>
+          <div>
+            <div style="font-size:13px; color:var(--muted);">Ward 12 · Central District</div>
+            <div class="score-badge" id="wardBadge"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Collection Priority <span class="eyebrow">auto-ranked</span></div>
+    <div class="panel"><div id="dashPriorityList"></div></div>
+  </div>
+
+  <!-- BIN MONITORING -->
+  <div class="page" id="page-bins">
+    <div class="bin-grid" id="binGrid"></div>
+  </div>
+
+  <!-- PREDICTIONS -->
+  <div class="page" id="page-predictions">
+    <div class="panel" style="margin-bottom:16px;">
+      <h3>Overflow Prediction Engine <span class="badge-proto">PROTOTYPE PREDICTION</span></h3>
+      <p style="font-size:12.5px; color:var(--muted); line-height:1.6;">Simulated linear fill-rate projection. A future version will replace this with a trained LSTM model on real sensor history.</p>
+    </div>
+    <div class="bin-grid" id="predictionGrid"></div>
+  </div>
+
+  <!-- MAP -->
+  <div class="page" id="page-map">
+    <div class="panel">
+      <h3>Collection Map <button class="btn" onclick="generateRoute()">Generate Collection Route</button></h3>
+      <div id="map"></div>
+      <div class="route-box" id="routeBox">
+        <h3 style="margin-top:16px;">🚛 Collection Route</h3>
+        <div class="route-steps" id="routeSteps"></div>
+        <div class="route-stats" id="routeStats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRUCKS -->
+  <div class="page" id="page-trucks">
+    <div class="truck-grid" id="truckGrid"></div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="page" id="page-alerts">
+    <div id="alertList"></div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div class="page" id="page-analytics">
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Fill-Level History <span class="tag">last 12h, avg</span></h3>
+        <canvas id="fillChart" height="180"></canvas>
+      </div>
+      <div class="panel">
+        <h3>Bin Status Distribution</h3>
+        <canvas id="statusChart" height="180"></canvas>
+      </div>
+    </div>
+    <div class="stat-grid" style="margin-top:16px;">
+      <div class="stat-card"><div class="label">Avg Fill Level</div><div class="value" id="anAvgFill" style="font-size:24px;">-</div></div>
+      <div class="stat-card"><div class="label">Collections Today</div><div class="value" id="anCollections" style="font-size:24px;">7</div></div>
+      <div class="stat-card"><div class="label">Overflow Risks</div><div class="value" id="anOverflow" style="font-size:24px;">-</div></div>
+      <div class="stat-card"><div class="label">Collection Efficiency</div><div class="value" style="font-size:24px;">91%</div></div>
+      <div class="stat-card"><div class="label">Truck Utilisation</div><div class="value" id="anUtil" style="font-size:24px;">-</div></div>
+    </div>
+  </div>
+
+  <!-- COMPARISON -->
+  <div class="page" id="page-comparison">
+    <div class="panel" style="margin-bottom:16px;">
+      <h3>Traditional Collection vs AI WasteGuard <span class="badge-proto">SIMULATED</span></h3>
+      <p style="font-size:12.5px; color:var(--muted); line-height:1.6;">
+        Runs the same simulated bin fill-data over a <b style="color:var(--text);">30-day period</b> under two dispatch strategies:
+        traditional fixed-schedule collection (every <span id="cmpTradDays">2</span> days, all bins) vs AI WasteGuard's
+        predictive, priority-based dispatch. Adjust the traditional collection interval and re-run to test different assumptions.
+      </p>
+      <div style="display:flex; align-items:center; gap:14px; margin-top:14px; flex-wrap:wrap;">
+        <label style="font-size:12.5px; color:var(--muted);" class="mono">Traditional interval (days):</label>
+        <input type="range" min="1" max="5" value="2" id="tradIntervalSlider" style="width:160px;" oninput="document.getElementById('cmpTradDaysLive').textContent=this.value">
+        <span class="mono" id="cmpTradDaysLive" style="color:var(--green); font-weight:600;">2</span>
+        <button class="btn" onclick="runComparison()">Run 30-Day Simulation</button>
+      </div>
+    </div>
+
+    <div class="stat-grid" id="comparisonStats" style="display:none;">
+      <div class="stat-card">
+        <div class="label">Overflow Incidents</div>
+        <div style="display:flex; align-items:baseline; gap:8px; margin-top:8px;">
+          <span class="mono" style="color:var(--muted); font-size:13px;" id="cmpOverflowTrad">-</span>
+          <span style="color:var(--muted-2);">→</span>
+          <span class="value" style="font-size:22px;" id="cmpOverflowAI">-</span>
+        </div>
+        <div class="small-note" id="cmpOverflowDelta">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Trips (30 days)</div>
+        <div style="display:flex; align-items:baseline; gap:8px; margin-top:8px;">
+          <span class="mono" style="color:var(--muted); font-size:13px;" id="cmpTripsTrad">-</span>
+          <span style="color:var(--muted-2);">→</span>
+          <span class="value" style="font-size:22px;" id="cmpTripsAI">-</span>
+        </div>
+        <div class="small-note" id="cmpTripsDelta">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Distance Driven</div>
+        <div style="display:flex; align-items:baseline; gap:8px; margin-top:8px;">
+          <span class="mono" style="color:var(--muted); font-size:13px;" id="cmpDistTrad">-</span>
+          <span style="color:var(--muted-2);">→</span>
+          <span class="value" style="font-size:22px;" id="cmpDistAI">-</span>
+        </div>
+        <div class="small-note" id="cmpDistDelta">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Fuel Used (est.)</div>
+        <div style="display:flex; align-items:baseline; gap:8px; margin-top:8px;">
+          <span class="mono" style="color:var(--muted); font-size:13px;" id="cmpFuelTrad">-</span>
+          <span style="color:var(--muted-2);">→</span>
+          <span class="value" style="font-size:22px;" id="cmpFuelAI">-</span>
+        </div>
+        <div class="small-note" id="cmpFuelDelta">-</div>
+      </div>
+    </div>
+
+    <div class="grid-2" id="comparisonCharts" style="margin-top:16px; display:none;">
+      <div class="panel">
+        <h3>Trips Over 30 Days</h3>
+        <canvas id="cmpTripsChart" height="200"></canvas>
+      </div>
+      <div class="panel">
+        <h3>Collection Efficiency <span class="tag">% of trips to bins ≥70% full</span></h3>
+        <canvas id="cmpEfficiencyChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="panel" id="comparisonWhy" style="margin-top:16px; display:none;">
+      <h3>Why These Metrics</h3>
+      <div class="list-row"><span><b style="color:var(--text);">Overflow incidents</b> — directly measures whether the system solves the original problem: bins overflowing between collections.</span></div>
+      <div class="list-row"><span><b style="color:var(--text);">Trips reduced</b> — fewer unnecessary dispatches means lower labor and vehicle wear costs for the municipality.</span></div>
+      <div class="list-row"><span><b style="color:var(--text);">Distance / fuel saved</b> — directly translates to operating cost savings, which is what a municipality or waste-collection company cares about most.</span></div>
+    </div>
+  </div>
+
+  <!-- ROADMAP -->
+  <div class="page" id="page-roadmap">
+    <div class="panel">
+      <h3>Software Prototype → Real-World Deployment</h3>
+      <p style="font-size:12.5px; color:var(--muted); line-height:1.6; margin-bottom:16px;">
+        AI WasteGuard is designed as a <b style="color:var(--text);">decision-making layer on top of existing municipal infrastructure</b> —
+        it does not require replacing bins or trucks that a city already uses.
+      </p>
+      <div class="route-steps" style="font-size:13px;">
+        <div class="route-step depot"><div class="node"></div>💻 Software Prototype (current stage)</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>📊 Simulated Waste Data</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>🤖 Prediction + Route Optimisation</div>
+        <div class="route-line"></div><div class="route-step warn"><div class="node"></div>🧪 Small Pilot (single ward)</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>📡 IoT Sensors on Existing Bins</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>📥 Real Waste Data</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>🚛 Existing Municipal Trucks</div>
+        <div class="route-line"></div><div class="route-step crit"><div class="node"></div>✅ Real-World Validation</div>
+      </div>
+    </div>
+
+    <div class="section-title">Future Sensor Path <span class="eyebrow">not built — roadmap only</span></div>
+    <div class="panel">
+      <div class="route-steps" style="font-size:13px;">
+        <div class="route-step"><div class="node"></div>🗑️ Existing Garbage Bin</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>📡 Ultrasonic Sensor</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>🔌 ESP32</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>🌐 Internet</div>
+        <div class="route-line"></div><div class="route-step depot"><div class="node"></div>🌱 AI WasteGuard</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>🤖 Prediction → Priority → Route</div>
+        <div class="route-line"></div><div class="route-step"><div class="node"></div>🚛 Existing Garbage Truck</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <h3>Three Questions This Answers</h3>
+      <div class="list-row"><span>1. What problem are we solving? → Unpredictable bin overflow from fixed-schedule collection.</span></div>
+      <div class="list-row"><span>2. How much better is our solution? → See the Comparison page for simulated metrics.</span></div>
+      <div class="list-row"><span>3. How do we deploy it in a real municipality? → Pilot in one ward, add sensors to existing bins, keep existing trucks — AI WasteGuard is the added intelligence layer.</span></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="panel">
+      <h3>Simulation Settings</h3>
+      <p style="font-size:12.5px; color:var(--muted); line-height:1.8;">
+        This is a Version 1 software prototype. All bin fill levels, truck positions and predictions are simulated in JavaScript — no physical sensors are connected.<br><br>
+        <b style="color:var(--text);">Thresholds</b><br>
+        🟢 Normal: 0–69% · 🟡 Warning: 70–89% · 🔴 Critical: 90–100%<br><br>
+        <b style="color:var(--text);">Planned upgrades</b><br>
+        Ultrasonic sensors → ESP32 → FastAPI → MongoDB → LSTM prediction → OR-Tools routing → live dashboard. ESP32-CAM + YOLOv8 for illegal dumping detection.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- BIN DETAIL MODAL -->
+<div class="overlay" id="binOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalBinId">BIN-001</h2>
+      <span class="close" onclick="closeModal()">✕</span>
+    </div>
+    <div style="font-size:12px; color:var(--muted);" id="modalWard">Ward 1</div>
+
+    <div class="big-pct" id="modalPct">65%</div>
+    <div style="text-align:center;"><span class="pill" id="modalStatusPill">NORMAL</span></div>
+
+    <div class="slider-wrap">
+      <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;" class="mono">FILL LEVEL</div>
+      <input type="range" min="0" max="100" value="65" id="fillSlider" oninput="onSliderChange(this.value)">
+      <div class="slider-labels"><span>0%</span><span>100%</span></div>
+    </div>
+
+    <div class="alert-box" id="modalAlertBox"></div>
+
+    <div style="font-size:11.5px; color:var(--muted); margin-top:16px;" class="mono">PREDICTED OVERFLOW PROJECTION</div>
+    <table class="predict-table" id="modalPredictTable"></table>
+
+    <div class="list-row"><span>Last collection</span><span id="modalLastCollection">—</span></div>
+    <div class="list-row"><span>Collection priority</span><span id="modalPriority">—</span></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
